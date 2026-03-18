@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+  <%- include('./partials/head') %>
+  <body>
+    <!-- INICIO - parte superior da pagina -->
+    <header class="bg-primary superior d-flex flex-row p-3">
+      <div class="flex-grow-1">
+        <h1 class="fs-3">
+          <i class="bi bi-shoe-prints"></i> Loja de Sapatos - Estoque
+        </h1>
+      </div>
+      <div class="flex-grow-1 d-flex flex-row-reverse">
+        <button type="button" class="btn btn-primary">
+          <h1 class="fs-3 px-3"><i class="bi bi-person-circle"></i> Login</h1>
+        </button>
+      </div>
+    </header>
+
+    <!-- FINAL - parte superior da pagina -->
+
+    <!--INICIO -  meio da pagina-->
+    <main class="container d-flex flex-column">
+      <!-- botoes de criacao e exclusao de sapatos -->
+      <div class="d-flex gap-3 my-3">
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalNovoSapato">
+          <i class="bi bi-plus"></i> Novo Sapato
+        </button>
+        <button type="button" class="btn btn-danger" id="btnExcluirSelecionados">
+          <i class="bi bi-trash"></i> Excluir Sapatos Selecionados
+        </button>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="row mb-3">
+        <div class="col-md-4">
+          <input type="text" class="form-control" id="filtroNome" placeholder="Filtrar por nome...">
+        </div>
+        <div class="col-md-4">
+          <select class="form-select" id="filtroEstoque">
+            <option value="">Todos os estoques</option>
+            <option value="baixa">Estoque Baixo (&lt; 5)</option>
+            <option value="alta">Estoque Alto (&gt; 10)</option>
+          </select>
+        </div>
+      </div>
+
+      <!--INICIO -  tabela de sapatos -->
+      <div class="table-responsive">
+        <table class="table table-striped table-hover">
+          <thead class="table-dark">
+            <tr>
+              <th scope="col">
+                <input type="checkbox" id="selecionarTodos" />
+              </th>
+              <th scope="col">#</th>
+              <th scope="col">Foto</th>
+              <th scope="col">Modelo</th>
+              <th scope="col">Tamanho</th>
+              <th scope="col">Cor</th>
+              <th scope="col">Estoque</th>
+              <th scope="col">Preço (R$)</th>
+              <th scope="col">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaSapatos">
+            <% dados.forEach((sapato,indice) => {  %>
+            
+            <!-- INICIO DE UM SAPATO -->
+            <tr data-id="<%= sapato.id %>">
+              <th scope="row">
+                <input type="checkbox" class="checkbox-sapato" value="<%= sapato.id %>">
+              </th>
+              <th scope="row"><%= indice + 1 %></th>
+              <td>
+                <img src="<%= sapato.foto || '/img/sapato-default.jpg' %>" 
+                     alt="<%= sapato.modelo %>" 
+                     class="img-thumbnail" 
+                     style="width: 50px; height: 50px; object-fit: cover;">
+              </td>
+              <td>
+                <strong><%= sapato.modelo %></strong>
+                <br><small class="text-muted">Marca: <%= sapato.marca %></small>
+              </td>
+              <td>
+                <span class="badge bg-info"><%= sapato.tamanho %></span>
+              </td>
+              <td>
+                <span class="badge <%= sapato.cor === 'Preto' ? 'bg-dark' : 
+                                     sapato.cor === 'Branco' ? 'bg-light text-dark' : 
+                                     'bg-secondary' %>">
+                  <%= sapato.cor %>
+                </span>
+              </td>
+              <td class="<%= sapato.estoque < 5 ? 'text-danger fw-bold' : 
+                             sapato.estoque > 10 ? 'text-success' : 'text-warning' %>">
+                <%= sapato.estoque %> und
+              </td>
+              <td class="fw-bold text-success">
+                R$ <%= sapato.preco.toFixed(2) %>
+              </td>
+              <td>
+                <div class="btn-group" role="group">
+                  <button type="button" class="btn btn-outline-primary btn-sm editar-sapato" 
+                          data-bs-toggle="modal" data-bs-target="#modalEditarSapato"
+                          title="Editar">
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-danger btn-sm excluir-sapato" 
+                          title="Excluir">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                  <button type="button" class="btn btn-outline-success btn-sm" 
+                          title="Ver detalhes">
+                    <i class="bi bi-eye"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <!-- FINAL DE UM SAPATO -->
+
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <!--FINAL -  tabela de sapatos -->
+
+      <!-- Resumo do Estoque -->
+      <div class="row mt-4">
+        <div class="col-md-3">
+          <div class="card text-center">
+            <div class="card-body">
+              <h5>Total de Pares</h5>
+              <h3 id="totalPares" class="text-primary">0</h3>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card text-center">
+            <div class="card-body">
+              <h5>Estoque Baixo</h5>
+              <h3 id="estoqueBaixo" class="text-danger">0</h3>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card text-center">
+            <div class="card-body">
+              <h5>Valor Total</h5>
+              <h3 id="valorTotal" class="text-success">R$ 0,00</h3>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <!--FIM -  meio da pagina-->
+
+    <!-- MODAL - NOVO SAPATO -->
+    <div class="modal fade" id="modalNovoSapato" tabindex="-1">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title"><i class="bi bi-plus"></i> Novo Sapato</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <form id="formNovoSapato">
+            <div class="modal-body">
+              <div class="mb-3">
+                <label class="form-label">Modelo</label>
+                <input type="text" class="form-control" name="modelo" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Marca</label>
+                <input type="text" class="form-control" name="marca" required>
+              </div>
+              <div class="row">
+                <div class="col-md-4">
+                  <label class="form-label">Tamanho</label>
+                  <select class="form-select" name="tamanho">
+                    <option>36</option><option>37</option><option>38</option>
+                    <option>39</option><option>40</option><option>41</option>
+                    <option>42</option><option>43</option><option>44</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Cor</label>
+                  <select class="form-select" name="cor">
+                    <option>Preto</option><option>Branco</option><option>Marrom</option>
+                    <option>Azul</option><option>Vermelho</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label">Estoque</label>
+                  <input type="number" class="form-control" name="estoque" min="0" required>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Preço (R$)</label>
+                <input type="number" step="0.01" class="form-control" name="preco" required>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+              <button type="submit" class="btn btn-primary">Salvar Sapato</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!--INICIO -  rodapé -->
+    <footer>
+      <div class="row">
+        <div class="col-12 bg-primary py-3">
+          <h1 class="titulo text-center fs-5">
+            <i class="bi bi-shoe-prints"></i> Loja de Sapatos - Sistema de Estoque 2024
+          </h1>
+        </div>
+      </div>
+    </footer>
+    <!--FINAL -  rodapé -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      // JavaScript para interatividade (checkbox, filtros, etc.)
+      document.addEventListener('DOMContentLoaded', function() {
+        // Selecionar todos
+        document.getElementById('selecionarTodos').addEventListener('change', function() {
+          document.querySelectorAll('.checkbox-sapato').forEach(cb => {
+            cb.checked = this.checked;
+          });
+        });
+
+        // Calcular totais
+        function calcularTotais() {
+          const sapatos = document.querySelectorAll('#tabelaSapatos tr');
+          let totalPares = 0, valorTotal = 0, estoqueBaixo = 0;
+          
+          sapatos.forEach(row => {
+            const estoque = parseInt(row.cells[6].textContent);
+            const preco = parseFloat(row.cells[7].textContent.replace('R$ ', ''));
+            if (!isNaN(estoque)) {
+              totalPares += estoque;
+              valorTotal += estoque * preco;
+              if (estoque < 5) estoqueBaixo++;
+            }
+          });
+          
+          document.getElementById('totalPares').textContent = totalPares;
+          document.getElementById('estoqueBaixo').textContent = estoqueBaixo;
+          document.getElementById('valorTotal').textContent = 'R$ ' + valorTotal.toFixed(2);
+        }
+        calcularTotais();
+      });
+    </script>
+  </body>
+</html>
